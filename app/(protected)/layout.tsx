@@ -1,3 +1,4 @@
+import { WorkspaceFrame } from "@/components/workspace/app-shell";
 import { WorkspaceProvider } from "@/components/workspace/workspace-provider";
 import { requireAuth } from "@/features/auth/actions";
 
@@ -12,7 +13,7 @@ export default async function ProtectedLayout({
     <WorkspaceProvider
       user={{ name: user.name, email: user.email, image: user.image }}
     >
-      {children}
+      <WorkspaceFrame>{children}</WorkspaceFrame>
     </WorkspaceProvider>
   );
 }

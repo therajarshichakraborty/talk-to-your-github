@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { NavigationProgress } from "@/components/motion/navigation-progress";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -47,6 +48,7 @@ export default function RootLayout({
           defaultTheme='light'
           disableTransitionOnChange
         >
+          <NavigationProgress />
           {children}
           <Toaster position='bottom-right' />
         </ThemeProvider>

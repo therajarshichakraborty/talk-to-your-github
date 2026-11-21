@@ -181,7 +181,7 @@ export function ChatUI({ repo }: { repo: ChatRepo | null }) {
               <LogoMark className='size-8 animate-pulse rounded-lg' />
             </div>
           ) : messages.length === 0 ? (
-            <div className='flex animate-in fade-in zoom-in-95 flex-col items-center pt-[10vh] text-center duration-500'>
+            <div className='flex animate-in fade-in zoom-in-95 flex-col items-center pt-[10vh] text-center duration-250'>
               <LogoMark className='size-10 rounded-xl' />
               <h2 className='mt-5 text-2xl font-semibold tracking-tight'>
                 {repo

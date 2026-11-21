@@ -246,3 +246,49 @@
   animation: none;
   mix-blend-mode: normal;
 }
+
+/* ---------- Route view transitions ---------------------------------------
+   Short and asymmetric: old content leaves fast, new content settles in.
+   Sidebar and header are untouched (root snapshot has no animation), so
+   only the page body moves. */
+:root {
+  --vt-exit: 110ms;
+  --vt-enter: 180ms;
+  --vt-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(.page-exit) {
+  animation: var(--vt-exit) ease-in both vt-fade-out;
+}
+::view-transition-new(.page-enter) {
+  animation: var(--vt-enter) var(--vt-ease) both vt-fade-up;
+}
+::view-transition-group(nav-progress) {
+  animation: none;
+  z-index: 100;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

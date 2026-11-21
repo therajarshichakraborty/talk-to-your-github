@@ -55,7 +55,7 @@ export function Overview() {
 
   return (
     <div className='mx-auto w-full max-w-7xl space-y-6 p-4 md:p-8'>
-      <div className='flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-500 sm:flex-row sm:items-end sm:justify-between'>
+      <div className='flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-200 sm:flex-row sm:items-end sm:justify-between'>
         <div>
           <h1 className='text-2xl font-semibold tracking-tight'>
             {greeting}, {user.name.split(" ")[0]}
@@ -72,7 +72,7 @@ export function Overview() {
         </Button>
       </div>
 
-      <div className='grid gap-4 animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-500 delay-75 sm:grid-cols-2 xl:grid-cols-4'>
+      <div className='grid gap-4 animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-200 delay-[30ms] sm:grid-cols-2 xl:grid-cols-4'>
         <StatTile
           label='Repositories'
           icon={FolderGit2}
@@ -103,12 +103,12 @@ export function Overview() {
         />
       </div>
 
-      <div className='grid gap-4 animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-500 delay-150 lg:grid-cols-[1fr_1.4fr]'>
+      <div className='grid gap-4 animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-200 delay-[60ms] lg:grid-cols-[1fr_1.4fr]'>
         <LanguageBreakdown repositories={repositories} isLoading={isLoading} />
         <RecentActivity />
       </div>
 
-      <div className='animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-500 delay-200'>
+      <div className='animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-200 delay-[90ms]'>
         <RepositoryTable repositories={repositories} isLoading={isLoading} />
       </div>
     </div>

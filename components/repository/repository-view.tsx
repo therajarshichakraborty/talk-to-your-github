@@ -29,7 +29,10 @@ import {
   SummaryPanel,
   WorkItemsPanel,
 } from "./panels";
-import { useRepositoryDetails } from "./use-repository-details";
+import {
+  useRepositoryDetails,
+  useRepositorySummary,
+} from "./use-repository-details";
 
 type Tab = "overview" | "assistant" | "activity";
 
@@ -41,7 +44,10 @@ export function RepositoryView({
   name: string;
 }) {
   const [tab, setTab] = useState<Tab>("overview");
+  // Mount the chat on first visit only, then keep it alive across tab switches.
+  const [chatMounted, setChatMounted] = useState(false);
   const { data, error, isLoading, reload } = useRepositoryDetails(owner, name);
+  const summary = useRepositorySummary(owner, name, data);
   const cached = useWorkspace().findRepository(owner, name);
   const chatRepo = useMemo(() => ({ owner, name }), [owner, name]);
   const url = githubUrl(owner, name);
@@ -54,7 +60,10 @@ export function RepositoryView({
   return (
     <Tabs
       value={tab}
-      onValueChange={(v) => setTab(v as Tab)}
+      onValueChange={(v) => {
+        setTab(v as Tab);
+        if (v === "assistant") setChatMounted(true);
+      }}
       className='flex h-full flex-col gap-0'
     >
       <div className='border-b'>
@@ -128,7 +137,7 @@ export function RepositoryView({
       </div>
 
       <TabsContent value='overview' className='min-h-0 flex-1 overflow-y-auto'>
-        <div className='mx-auto w-full max-w-7xl animate-in fade-in slide-in-from-bottom-2 space-y-6 p-4 duration-500 md:p-8'>
+        <div className='mx-auto w-full max-w-7xl animate-in fade-in slide-in-from-bottom-1 space-y-6 p-4 duration-200 md:p-8'>
           {error && !data ? (
             <div className='rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-sm'>
               <p className='font-medium text-destructive'>
@@ -188,8 +197,9 @@ export function RepositoryView({
                 <div className='grid gap-6 lg:grid-cols-[1.3fr_1fr]'>
                   <div className='min-w-0 space-y-6'>
                     <SummaryPanel
-                      summary={data.summary}
-                      generatedAt={data.summaryGeneratedAt}
+                      summary={summary.summary}
+                      generatedAt={summary.generatedAt}
+                      isGenerating={summary.isGenerating}
                     />
                     {data.readme && (
                       <ReadmePanel readme={data.readme} url={url} />
@@ -224,11 +234,11 @@ export function RepositoryView({
         forceMount
         className='min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden'
       >
-        <ChatUI repo={chatRepo} />
+        {chatMounted && <ChatUI repo={chatRepo} />}
       </TabsContent>
 
       <TabsContent value='activity' className='min-h-0 flex-1 overflow-y-auto'>
-        <div className='mx-auto w-full max-w-3xl animate-in fade-in slide-in-from-bottom-2 p-4 duration-500 md:p-8'>
+        <div className='mx-auto w-full max-w-3xl animate-in fade-in slide-in-from-bottom-1 p-4 duration-200 md:p-8'>
           <Panel
             title='Activity'
             description='Commits, pull requests, issues and conversations'

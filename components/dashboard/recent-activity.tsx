@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { prefetchRepositoryDetails } from "@/components/repository/use-repository-details";
 import { repositoryPath } from "@/lib/github/paths";
 
 interface ActivityGroup {
@@ -35,18 +36,38 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   review: Sparkles,
 };
 
+const ACTIVITY_TTL_MS = 60 * 1000;
+let activityCache: { at: number; groups: ActivityGroup[] } | null = null;
+let activityRequest: Promise<ActivityGroup[]> | null = null;
+
+function loadActivity(): Promise<ActivityGroup[]> {
+  if (activityRequest) return activityRequest;
+  activityRequest = fetch("/api/dashboard/continue-working", { cache: "no-store" })
+    .then(async (res) => {
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Failed to load activity.");
+      const groups = (data.repositories ?? []) as ActivityGroup[];
+      activityCache = { at: Date.now(), groups };
+      return groups;
+    })
+    .finally(() => {
+      activityRequest = null;
+    });
+  return activityRequest;
+}
+
 export function RecentActivity() {
-  const [groups, setGroups] = useState<ActivityGroup[] | null>(null);
+  // Show the last result instantly, then revalidate in the background.
+  const [groups, setGroups] = useState<ActivityGroup[] | null>(
+    () => activityCache?.groups ?? null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (activityCache && Date.now() - activityCache.at < ACTIVITY_TTL_MS) return;
     let cancelled = false;
-    fetch("/api/dashboard/continue-working", { cache: "no-store" })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? "Failed to load activity.");
-        if (!cancelled) setGroups(data.repositories ?? []);
-      })
+    loadActivity()
+      .then((g) => !cancelled && setGroups(g))
       .catch((err: Error) => !cancelled && setError(err.message));
     return () => {
       cancelled = true;
@@ -89,6 +110,7 @@ export function RecentActivity() {
           <Link
             key={group.fullName}
             href={repositoryPath(group.owner, group.name)}
+            onMouseEnter={() => prefetchRepositoryDetails(group.owner, group.name)}
             className='group block px-5 py-4 transition-colors hover:bg-accent/50'
           >
             <div className='flex items-center justify-between gap-3'>

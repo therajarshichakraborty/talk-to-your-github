@@ -3,6 +3,7 @@
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import {
   DEFAULT_AUTH_CALLBACK,
   getSafeCallbackPath,
@@ -28,10 +29,13 @@ export async function signInWithGithub(formData: FormData) {
   }
 }
 
+// Deduplicated per request: layout, page and metadata share one lookup.
+const getSessionCached = cache(async () =>
+  auth.api.getSession({ headers: await headers() }),
+);
+
 export async function getServerSession() {
-  return auth.api.getSession({
-    headers: await headers(),
-  });
+  return getSessionCached();
 }
 
 export async function requireAuth(redirectTo = SIGN_IN_PATH) {

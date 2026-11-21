@@ -22,6 +22,10 @@ Talk to your GitHub connects to your GitHub account and lets you chat with every
 
 ![Sign in](./docs/screenshots/sign-in.png)
 
+### Dashboard
+
+![Dashboard](./public/dashboard.png)
+
 ## Features
 
 - **Chat with your repositories.** Ask about one repository or all of them. Each conversation is saved and restored when you come back.

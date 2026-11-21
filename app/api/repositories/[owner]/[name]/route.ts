@@ -1,9 +1,7 @@
-import { generateText } from "ai";
 import { and, desc, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { chatModel } from "@/features/chat/openai";
 import { auth } from "@/lib/auth";
 import {
   githubCount,
@@ -12,12 +10,7 @@ import {
   repoPath,
   toErrorMessage,
 } from "@/lib/github/client";
-import {
-  buildSummaryPrompt,
-  findSummary,
-  saveSummary,
-  SUMMARY_SYSTEM_PROMPT,
-} from "@/lib/summaries";
+import { findSummary } from "@/lib/summaries";
 import { getBranches } from "@/lib/tools/get-branches";
 import { getCommits } from "@/lib/tools/get-commits";
 import { getIssues } from "@/lib/tools/get-issues";
@@ -113,33 +106,10 @@ export async function GET(
         countOrNull("/pulls", { state: "open" }),
       ]);
 
-    let summary = stored?.summary ?? null;
-    let summaryGeneratedAt = stored?.generatedAt ?? null;
-
-    if (!summary) {
-      try {
-        const { text } = await generateText({
-          model: chatModel,
-          system: SUMMARY_SYSTEM_PROMPT,
-          prompt: buildSummaryPrompt({
-            fullName: repo.full_name,
-            description: repo.description,
-            language: repo.language,
-            commits: commits.commits.map((c) => c.message),
-            readme,
-          }),
-          maxTokens: 220,
-          temperature: 0.3,
-        });
-        if (text.trim()) {
-          summary = text.trim();
-          summaryGeneratedAt = new Date();
-          await saveSummary({ userId, owner, name }, summary);
-        }
-      } catch (error) {
-        console.error(`[repo] summary failed for ${owner}/${name}`, error);
-      }
-    }
+    // The AI summary is generated lazily by ./summary so this response
+    // never waits on an LLM round-trip.
+    const summary = stored?.summary ?? null;
+    const summaryGeneratedAt = stored?.generatedAt ?? null;
 
     const openPullRequests = pullCount ?? pulls.pullRequests.length;
     const openIssues = issues.success

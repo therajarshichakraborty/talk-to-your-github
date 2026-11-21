@@ -46,8 +46,27 @@ export async function resolveUserId(ctx: GithubAuthContext): Promise<string> {
   throw new GithubError("No user context supplied for GitHub request.", 401);
 }
 
+const TOKEN_TTL_MS = 60 * 1000;
+const tokenCache = new Map<string, { at: number; token: Promise<string> }>();
+
+// A single page can fan out to ~10 GitHub calls; share one token lookup
+// (and coalesce concurrent ones) instead of querying the DB for each call.
 export async function getGithubToken(ctx: GithubAuthContext): Promise<string> {
   const userId = await resolveUserId(ctx);
+  const hit = tokenCache.get(userId);
+  if (hit && Date.now() - hit.at < TOKEN_TTL_MS) return hit.token;
+
+  const token = loadGithubToken(userId);
+  tokenCache.set(userId, { at: Date.now(), token });
+  token.catch(() => tokenCache.delete(userId));
+  return token;
+}
+
+export function invalidateGithubToken(userId: string) {
+  tokenCache.delete(userId);
+}
+
+async function loadGithubToken(userId: string): Promise<string> {
   const [account] = await db
     .select({ accessToken: schema.account.accessToken })
     .from(schema.account)
@@ -93,6 +112,13 @@ async function request(token: string, url: string, init: RequestInit = {}) {
   });
 
   if (!res.ok) {
+    if (res.status === 401) {
+      for (const [userId, entry] of tokenCache) {
+        if ((await entry.token.catch(() => null)) === token) {
+          tokenCache.delete(userId);
+        }
+      }
+    }
     const body = (await res.json().catch(() => null)) as {
       message?: string;
     } | null;

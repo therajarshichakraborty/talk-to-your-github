@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { inngest } from "@/inngest";
+import { invalidateGithubToken } from "@/lib/github/client";
 import { corsair, corsairTenant } from "@/server/corsair";
 
 interface GithubAccount {
@@ -85,6 +86,7 @@ async function onFirstConnect(account: GithubAccount) {
 }
 
 async function onReconnect(account: GithubAccount) {
+  invalidateGithubToken(account.userId);
   await corsairTenant(account.githubUserId)
     .github?.keys?.set_api_key(account.accessToken)
     .catch((error) => console.error("[auth] credential refresh failed", error));
@@ -108,6 +110,11 @@ function toGithubAccount(account: {
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
+  session: {
+    // Signed session snapshot in a cookie: getSession() skips the DB on most
+    // requests instead of hitting Postgres on every page and API call.
+    cookieCache: { enabled: true, maxAge: 5 * 60 },
+  },
   socialProviders: {
     github: {
       clientId: process.env.GITHUB_CLIENT_ID as string,

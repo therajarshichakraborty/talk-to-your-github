@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { startNavigationProgress } from "@/components/motion/navigation-progress";
+import { prefetchRepositoryDetails } from "@/components/repository/use-repository-details";
 import { repositoryPath } from "@/lib/github/paths";
 import type { Repository } from "@/lib/github/types";
 
@@ -189,11 +191,21 @@ export function RepositoryTable({
             {!isLoading &&
               visible.map((repo) => {
                 const href = repositoryPath(repo.owner, repo.name);
+                const open = () => {
+                  startNavigationProgress();
+                  router.push(href);
+                };
+                const warm = () => {
+                  router.prefetch(href);
+                  prefetchRepositoryDetails(repo.owner, repo.name);
+                };
                 return (
                   <tr
                     key={repo.id}
-                    onClick={() => router.push(href)}
-                    onKeyDown={(e) => e.key === "Enter" && router.push(href)}
+                    onClick={open}
+                    onKeyDown={(e) => e.key === "Enter" && open()}
+                    onMouseEnter={warm}
+                    onFocus={warm}
                     tabIndex={0}
                     className='cursor-pointer border-b outline-none transition-colors last:border-0 hover:bg-accent/50 focus-visible:bg-accent/50'
                   >

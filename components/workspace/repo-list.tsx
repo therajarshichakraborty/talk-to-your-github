@@ -15,6 +15,7 @@ import {
   SidebarMenuItem,
   SidebarMenuSkeleton,
 } from "@/components/ui/sidebar";
+import { prefetchRepositoryDetails } from "@/components/repository/use-repository-details";
 import { repositoryPath } from "@/lib/github/paths";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "./workspace-provider";
@@ -88,7 +89,16 @@ export function RepoList() {
               return (
                 <SidebarMenuItem key={repo.id}>
                   <SidebarMenuButton asChild isActive={active} size='sm'>
-                    <Link href={href} title={repo.fullName}>
+                    <Link
+                      href={href}
+                      title={repo.fullName}
+                      onMouseEnter={() =>
+                        prefetchRepositoryDetails(repo.owner, repo.name)
+                      }
+                      onFocus={() =>
+                        prefetchRepositoryDetails(repo.owner, repo.name)
+                      }
+                    >
                       <span className='truncate'>{repo.name}</span>
                       {repo.isPrivate && (
                         <Lock className='ml-auto size-3! shrink-0 text-muted-foreground' />

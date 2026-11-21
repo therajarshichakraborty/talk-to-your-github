@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { MarkdownRenderer } from "@/components/chat/markdown-renderer";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Commit, Issue, PullRequest } from "@/lib/github/types";
 
 export function Panel({
@@ -56,9 +57,11 @@ const ago = (date: string) =>
 export function SummaryPanel({
   summary,
   generatedAt,
+  isGenerating = false,
 }: {
   summary: string | null;
   generatedAt: string | null;
+  isGenerating?: boolean;
 }) {
   const copy = async () => {
     if (!summary) return;
@@ -91,6 +94,16 @@ export function SummaryPanel({
             .map((paragraph, i) => (
               <p key={i}>{paragraph}</p>
             ))}
+        </div>
+      ) : isGenerating ? (
+        <div className='space-y-2.5 px-5 py-4' aria-busy='true'>
+          <p className='flex items-center gap-2 text-xs text-muted-foreground'>
+            <Sparkles className='size-3.5 animate-pulse' />
+            Writing a summary…
+          </p>
+          <Skeleton className='h-3.5 w-full' />
+          <Skeleton className='h-3.5 w-11/12' />
+          <Skeleton className='h-3.5 w-4/5' />
         </div>
       ) : (
         <div className='flex flex-col items-center gap-2 px-5 py-8 text-center'>
